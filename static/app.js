@@ -84,6 +84,14 @@ function setBusy(busy) {
   askButton.disabled = busy;
 }
 
+function setThinking(box) {
+  box.textContent = "";
+  const dots = document.createElement("span");
+  dots.className = "typing";
+  for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
+  box.appendChild(dots);
+}
+
 function errorText(data) {
   if (data && typeof data.detail === "string") return data.detail;
   return "Something went wrong. Try again.";
