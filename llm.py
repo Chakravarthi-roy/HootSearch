@@ -1,4 +1,8 @@
 import anthropic
+import os
+
+class AnswerError(Exception):
+    """Something went wrong!"""
 
 MODEL = "claude-haiku-5-5"
 SYSTEM = """You answer questions using ONLY the numbered sources provided.
@@ -18,14 +22,30 @@ def build_context(hits):
 def answer(question, hits):
     if not hits:
         return "Nothing stored yet. Add a document first."
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise AnswerError("No API key found")
     client = anthropic.Anthropic()
-    msg = client.messages.create(
-        model=MODEL,
-        max_tokens=500,
-        system=SYSTEM,
-        messages=[{
-            "role": "user",
-            "content": f"<sources>\n{build_context(hits)}\n</sources>\n\nQuestion: {question}",
-        }],
-    )
-    return msg.content[0].text if msg.content else "No response from the model."
+    try:
+        msg = client.messages.create(
+            model=MODEL,
+            max_tokens=500,
+            system=SYSTEM,
+            messages=[{
+                "role": "user",
+                "content": f"<sources>\n{build_context(hits)}\n</sources>\n\nQuestion: {question}",
+            }],
+        )
+    except anthropic.AuthenticationError:
+        raise AnswerError("The API key was rejected. Check that it's correct and still active.")
+    except anthropic.RateLimitError:
+        raise AnswerError("Rate limit reached. Wait a moment and try again.")
+    except anthropic.APIConnectionError:
+        raise AnswerError("Could not reach the API. Check your internet connection.")
+    except anthropic.APIStatusError as e:
+        raise AnswerError(f"The API returned an error ({e.status_code}): {e.message}")
+
+    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    if not text:
+        raise AnswerError("The model returned an Empty response! Try asking again...")
+    return text
+        

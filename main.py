@@ -1,15 +1,36 @@
 import argparse
 
 from ingest import extract
-from llm import answer
+from llm import answer, AnswerError
 from pipeline import sync, watch, start_watcher, delete_document
 from store import search, list_sources, get_chunks, reset_collection
+
+import time
 
 def app():
     added, removed = sync()
     print(f"Synced docs: {added} added, {removed} removed")
     start_watcher()
     chat()
+
+def ask(question):
+    t0 = time.perf_counter() # start
+
+    hits = search(question)
+    try:
+        reply = answer(question, hits)
+    except AnswerError as e:
+        print(f"\n[!] {e}")
+        return
+
+    t1 = time.perf_counter() # end
+    
+    print("\n" + reply)
+    print("\nRetrieved from:")
+    for i, h in enumerate(hits, 1):
+        print(f"  [{i}] {h['source']} chunk {h['chunk']} (distance {h['distance']:.2f})")
+
+    print(f"\nsearch {(t1 - t0) * 1000:.0f} ms | answer {t2 - t1:.1f} s")
 
 def chat():
     print("Ask! Type 'exit' to quit:)")
@@ -25,12 +46,10 @@ def chat():
         if not q:
             continue
 
-        hits = search(q)
-        a = answer(q, hits)  # was answer(question, hits): `question` didn't exist
-        print("\n" + a)
-        print("\nRetrieved from chunks:")
-        for i, h in enumerate(hits, 1):
-            print(f"  [{i}] {h['source']} chunk {h['chunk']} (distance {h['distance']:.2f})")
+        try:
+            ask(q)
+        except AnswerError as e:
+            print(f"\n[!] Unexpected error: {e}")
 
 def main():
     parser = argparse.ArgumentParser(description="Document Q&A")
@@ -85,11 +104,7 @@ def main():
         return
 
     if args.ask:
-        hits = search(args.ask)
-        print(answer(args.ask, hits))
-        print("\nRetrieved From(citations):")
-        for i, h in enumerate(hits, 1):
-            print(f"  [{i}] {h['source']} chunk {h['chunk']} (distance {h['distance']:.2f})")
+        ask(args.ask)
         return
 
     if args.text:
