@@ -206,3 +206,16 @@ button, input { font: inherit; color: inherit; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.reply-info {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+}
+.reply-info .meta { margin: 0; }
+.chip { border: 0; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.chip:hover { filter: brightness(0.95); }
+.chunk.highlight { border-color: var(--accent); background: var(--accent-soft); }
