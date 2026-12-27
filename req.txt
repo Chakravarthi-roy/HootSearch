@@ -1,0 +1,6 @@
+pypdf
+chromadb
+anthropic
+pytest
+python-dotenv
+tokenizers

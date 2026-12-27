@@ -1,0 +1,6 @@
+.env
+logs/
+Chroma_db/
+docs/
+__pycache__/
+.pytest_cache/
