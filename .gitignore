@@ -2,5 +2,6 @@
 logs/
 Chroma_db/
 docs/
+HootEnv/
 __pycache__/
 .pytest_cache/

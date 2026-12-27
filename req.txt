@@ -1,6 +1,5 @@
 pypdf
 chromadb
-anthropic
+httpx
+tokenizers<1
 pytest
-python-dotenv
-tokenizers

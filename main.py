@@ -8,7 +8,7 @@ import threading
 
 from chat import ask, chat
 from config import METHODS, ConfigError, load_config
-from llm import LLM, make_client
+from llm import make_llm
 from load import Spinner
 from loader import load
 from log import setup_logging
@@ -110,7 +110,7 @@ def run(args, cfg):
             print(f"{safe_output(h.source)} · chunk {h.chunk_number} · {h.distance:.2f}")
             print(safe_output(h.text), end="\n\n")
     else:
-        llm = LLM(make_client(cfg, os.environ.get("ANTHROPIC_API_KEY")), cfg)
+        llm = make_llm(cfg, os.environ)
         if args.ask:
             ask(args.ask.strip(), cfg, store, llm)
             return

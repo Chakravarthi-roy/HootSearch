@@ -2,6 +2,11 @@ import os
 from dataclasses import dataclass
 
 METHODS = ("fixed", "structure", "recursive", "semantic")
+PROVIDERS = ("groq", "nvidia")
+BASE_URLS = {"groq": "https://api.groq.com/openai/v1",
+             "nvidia": "https://integrate.api.nvidia.com/v1"}
+KEY_NAMES = {"groq": "GROQ_API_KEY", "nvidia": "NVIDIA_API_KEY"}
+DEFAULT_MODELS = {"groq": "llama-3.3-70b-versatile", "nvidia": "meta/llama-3.3-70b-instruct"}
 
 class ConfigError(Exception):
     pass
@@ -14,7 +19,9 @@ class Config:
     connect_timeout: float = 10.0
     max_retries: int = 1
     log_level: str = "INFO"
-    model: str = "claude-haiku-5-5"
+    provider: str = "groq"
+    model: str = ""            # empty = the provider's default
+    base_url: str = ""         # overrides the Groq / NVIDIA address
     max_tokens: int = 1024
     extensions: tuple = (".pdf", ".txt", ".md")
     max_chunk: int = 1000
@@ -28,6 +35,9 @@ class Config:
     chroma_path: str = "Chroma_db"
     log_file: str = "logs/doc.log"
 
+def model_name(cfg):
+    return cfg.model or DEFAULT_MODELS[cfg.provider]
+
 def read_env_file(path=".env"):
     values = {}
     if os.path.exists(path):
@@ -39,15 +49,16 @@ def read_env_file(path=".env"):
                     values[key.strip()] = value.strip().strip("\"'")
     return values
 
-# Gives env variables the priority before the defaults
 def load_config(env_file=".env", **overrides):
+    """Real environment variables win over .env, which wins over the defaults."""
     for key, value in read_env_file(env_file).items():
         os.environ.setdefault(key, value)
 
     names = {
         "METHOD": ("method", str.lower), "K": ("k", int),
         "API_TIMEOUT": ("api_timeout", float), "LOG_LEVEL": ("log_level", str.upper),
-        "MODEL": ("model", str), "MAX_CHUNK": ("max_chunk", int),
+        "PROVIDER": ("provider", str.lower), "MODEL": ("model", str),
+        "BASE_URL": ("base_url", str), "MAX_CHUNK": ("max_chunk", int),
         "MIN_CHUNK": ("min_chunk", int), "OVERLAP": ("overlap", int),
         "RECURSIVE_OVERLAP": ("recursive_overlap", int),
     }
@@ -63,6 +74,8 @@ def load_config(env_file=".env", **overrides):
 
     if cfg.method not in METHODS:
         raise ConfigError(f"METHOD must be one of: {', '.join(METHODS)}")
+    if cfg.provider not in PROVIDERS:
+        raise ConfigError(f"PROVIDER must be one of: {', '.join(PROVIDERS)}")
     if cfg.k < 1 or cfg.api_timeout <= 0:
         raise ConfigError("K and API_TIMEOUT must be positive")
     if not 0 <= cfg.min_chunk < cfg.max_chunk:
